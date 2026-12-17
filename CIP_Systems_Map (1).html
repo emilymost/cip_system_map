@@ -1,0 +1,486 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CIP Systems Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: blueprint-style hub map (CRM at centre) with a detail panel, three process lanes, then volume. */
+:root{
+  --bg:#eff1ef; --surface:#ffffff; --ink:#111c24; --ink2:#4a5862; --line:#d3d9d7; --grid:#e4e8e6;
+  --accent:#0a6e8a; --accent-soft:#dcedf2;
+  --d-people:#4a3aa7; --d-ops:#2a78d6; --d-field:#d9531f; --d-fin:#12936a; --d-data:#5d6e7a;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100;
+  --font-display:'Barlow Condensed','Arial Narrow',sans-serif;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1417; --surface:#172026; --ink:#eef2f3; --ink2:#a6b4bb; --line:#2a363d; --grid:#1e2a30;
+  --accent:#4cc3e0; --accent-soft:#17323b;
+  --d-people:#9085e9; --d-ops:#3987e5; --d-field:#e8703e; --d-fin:#2bbd8c; --d-data:#8ea0ab;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0f1417; --surface:#172026; --ink:#eef2f3; --ink2:#a6b4bb; --line:#2a363d; --grid:#1e2a30;
+  --accent:#4cc3e0; --accent-soft:#17323b;
+  --d-people:#9085e9; --d-ops:#3987e5; --d-field:#e8703e; --d-fin:#2bbd8c; --d-data:#8ea0ab;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; color-scheme:dark;}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;margin:0;padding-inline:20px;padding-block:32px 56px}
+.wrap{max-width:1120px;margin-inline:auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--font-display);margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:clamp(40px,7vw,68px);line-height:.98;font-weight:700}
+h2{font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:700}
+h3{font-size:22px;font-weight:600}
+p{margin:0}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2)}
+.lede{max-width:62ch;color:var(--ink2);font-size:17px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+header{display:flex;flex-direction:column;gap:16px}
+
+/* sources of truth */
+.truth{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0;border:1px solid var(--line);background:var(--surface)}
+.truth>div{padding:14px 16px;min-width:0;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.truth>div:first-child{border-left:0}
+.truth b{font-weight:600}
+.truth span{color:var(--ink2);font-size:14px}
+.truth .k{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+@media (max-width:700px){.truth>div{border-left:0;border-top:1px solid var(--line)}.truth>div:first-child{border-top:0}}
+
+section{display:flex;flex-direction:column;gap:20px;min-width:0}
+.shead{display:flex;flex-direction:column;gap:8px}
+
+/* map */
+.map{background:var(--surface);border:1px solid var(--line);min-width:0}
+.mapbar{display:flex;flex-wrap:wrap;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chip{font:500 13px var(--font-body);color:var(--ink);background:transparent;border:1px solid var(--line);padding:5px 10px;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.chip:hover{border-color:var(--ink2)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.chip:focus-visible,.node:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.canvas{overflow-x:auto;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px}
+.canvas svg{display:block;min-width:820px;width:100%;height:auto}
+.node{cursor:pointer}
+.node rect.box{fill:var(--surface);stroke-width:1.6}
+.node:hover rect.box{fill:var(--accent-soft)}
+.node.sel rect.box{fill:var(--accent-soft);stroke-width:3}
+.node text{font-family:var(--font-body);fill:var(--ink);pointer-events:none}
+.node .t{font-family:var(--font-display);font-size:21px;font-weight:700}
+.node .s{font-size:12.5px;fill:var(--ink2)}
+.node .d{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;fill:var(--ink2)}
+.edge{fill:none;stroke:var(--ink2);stroke-width:1.5}
+.edge.on{stroke:var(--accent);stroke-width:2.6}
+.elab{font-family:var(--font-body);font-size:12px;fill:var(--ink2)}
+.elab.on{fill:var(--ink);font-weight:600}
+.dim{opacity:.38}
+.mk{fill:var(--ink2)} .mk-on{fill:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--ink2)}
+.legend span{display:inline-flex;gap:7px;align-items:center}
+.legend i{width:10px;height:10px;display:inline-block;border-radius:50%}
+
+.panel{border-top:1px solid var(--line);padding:20px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px 36px}
+@media (max-width:820px){.panel{grid-template-columns:minmax(0,1fr)}}
+.panel h3{font-size:30px;line-height:1}
+.panel .role{color:var(--ink2);margin-top:4px}
+.panel .tr{margin-top:14px;display:flex;flex-direction:column;gap:2px}
+.panel .tr .k,.panel .lbl{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.panel ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.panel .mods li{padding-left:14px;position:relative}
+.panel .mods li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:1.5px;background:var(--ink2)}
+.panel .conn li{font-size:14px}
+.panel .conn b{font-weight:600}
+.panel .col{min-width:0;display:flex;flex-direction:column;gap:20px}
+.also{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+.also span.p{border:1px solid var(--line);padding:2px 9px;background:var(--surface);color:var(--ink)}
+
+/* lanes */
+.lanes{display:flex;flex-direction:column;gap:28px}
+.lane{display:flex;flex-direction:column;gap:12px}
+.lane h3 small{font-family:var(--font-mono);font-size:12px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-left:10px}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line);counter-reset:s}
+.steps li{border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--surface);padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;min-width:0;counter-increment:s}
+.steps .sys{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;display:flex;gap:7px;align-items:center;color:var(--ink2)}
+.steps .sys::before{content:counter(s);font-weight:500;color:var(--ink)}
+.steps .sys i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.steps b{font-weight:600;line-height:1.25}
+.steps p{font-size:13.5px;color:var(--ink2);line-height:1.45}
+
+/* controls */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px 28px}
+.controls div{border-top:2px solid var(--ink);padding-top:10px;display:flex;flex-direction:column;gap:4px}
+.controls b{font-weight:600}
+.controls span{font-size:14px;color:var(--ink2)}
+
+/* volume */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0;border:1px solid var(--line);background:var(--surface)}
+.kpis>div{padding:14px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpis>div:first-child{border-left:0}
+.kpis .n{font-family:var(--font-display);font-size:42px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.kpis .l{font-size:13.5px;color:var(--ink2)}
+.kpis .w{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);display:flex;gap:7px;align-items:center}
+.kpis .w i{width:9px;height:9px;display:inline-block}
+@media (max-width:700px){.kpis>div{border-left:0;border-top:1px solid var(--line)}.kpis>div:first-child{border-top:0}}
+.vgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.vgrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);padding:16px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.card h3{font-size:22px}
+.card .sub{font-size:13px;color:var(--ink2)}
+.cardhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.tbtn{font:500 12.5px var(--font-body);color:var(--ink);background:transparent;border:1px solid var(--line);padding:4px 10px;cursor:pointer}
+.tbtn:hover{border-color:var(--ink2)}
+.tbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+.lg span{display:inline-flex;gap:7px;align-items:center}
+.lg i{width:10px;height:10px;display:inline-block}
+.lg em{font-style:normal;font-family:var(--font-mono);font-variant-numeric:tabular-nums;color:var(--ink2)}
+.cwrap{position:relative;overflow-x:auto}
+.cwrap svg{display:block;min-width:560px;width:100%;height:auto}
+.ax{font-family:var(--font-mono);font-size:11px;fill:var(--ink2)}
+.gl{stroke:var(--line);stroke-width:1}
+.hit{fill:transparent;cursor:crosshair}
+.hit:hover,.hit:focus{fill:var(--accent);fill-opacity:.08;outline:none}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:8px 10px;line-height:1.5;white-space:nowrap;z-index:2;opacity:0;transition:opacity .08s}
+.tip.show{opacity:1}
+.tip .r{display:flex;gap:14px;justify-content:space-between}
+.tip .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--ink2)}
+.ent{display:flex;flex-direction:column;gap:12px}
+.ent .row{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13.5px}
+.ent .track{height:14px;background:var(--grid)}
+.ent .bar{height:100%;background:var(--s1)}
+.ent .v{font-family:var(--font-mono);font-variant-numeric:tabular-nums;font-size:12.5px;text-align:right;min-width:92px}
+.note{font-size:13px;color:var(--ink2);max-width:90ch}
+footer{font-size:12.5px;color:var(--ink2);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+@media (prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Certified Industrial Partners · Systems map</div>
+  <h1>One deal record, connected to every system that touches it.</h1>
+  <p class="lede">Zoho CRM is the operating hub. Rippling manages people, ConnectTeam runs the field, Zoho Books holds revenue, and Intuit IES holds cost and financial statements. Select any system below to see what it does and what it connects to.</p>
+</header>
+
+<div class="truth" aria-label="Sources of truth">
+  <div><span class="k">People</span><b>Rippling</b><span>Employees, job class, payroll, benefits</span></div>
+  <div><span class="k">Operations</span><b>Zoho CRM</b><span>Deals, projects, work orders, POs, SOs</span></div>
+  <div><span class="k">Revenue</span><b>Zoho Books</b><span>Invoices and credit notes</span></div>
+  <div><span class="k">Cost &amp; financials</span><b>Intuit IES</b><span>Cost, income statement, balance sheet</span></div>
+</div>
+
+<section id="map">
+  <div class="shead">
+    <h2>How the systems connect</h2>
+    <p class="lede">Arrows show the direction data moves. Two-way arrows sync in both directions.</p>
+  </div>
+  <div class="map">
+    <div class="mapbar" id="chips" role="group" aria-label="Select a system"></div>
+    <div class="canvas"><svg id="svg" viewBox="0 0 1000 640" role="img" aria-label="Systems map with Zoho CRM at the centre, connected to Rippling, ConnectTeam, Zoho Creator, Zoho Desk, Zoho Books, Zoho Analytics, Intuit IES and Bill.com"></svg></div>
+    <div class="legend" id="legend"></div>
+    <div class="panel" id="panel" aria-live="polite"></div>
+  </div>
+  <div class="also">Also used in the Zoho One ecosystem:
+    <span class="p">Forms</span><span class="p">Marketing Suite</span><span class="p">Catalyst</span><span class="p">Sprints</span><span class="p">Inventory</span><span class="p">Sign</span>
+  </div>
+</section>
+
+<section id="flows">
+  <div class="shead">
+    <h2>How work moves through them</h2>
+    <p class="lede">Three paths cover most activity: a person joins and gets to work, a deal runs from intake to invoice and cost, and a vendor bill is approved and entered.</p>
+  </div>
+  <div class="lanes" id="lanes"></div>
+</section>
+
+<section id="controls">
+  <div class="shead"><h2>Built-in controls</h2></div>
+  <div class="controls">
+    <div><b>No double entry at intake</b><span>Deals start in a Creator form that applies rules and guardrails before the record exists.</span></div>
+    <div><b>Owner approval on vendor spend</b><span>Expense approvals route to the deal's project owner in CRM before entry.</span></div>
+    <div><b>Audited invoice copy</b><span>Each approved invoice is mirrored to IES in the same layout, and the match is audited frequently.</span></div>
+    <div><b>Automatic access changes</b><span>Rippling terminations deactivate ConnectTeam users. Promotions and manager changes update them.</span></div>
+  </div>
+</section>
+
+<section id="volume">
+  <div class="shead">
+    <h2>The volume it carries</h2>
+    <p class="lede">Finance processed 74,724 items over the trailing 12 months, September 2025 to August 2026, across five entities.</p>
+  </div>
+  <div class="kpis">
+    <div><span class="w"><i style="background:var(--s1)"></i>Zoho Desk</span><span class="n">10,783</span><span class="l">AR tickets created</span></div>
+    <div><span class="w"><i style="background:var(--s2)"></i>Zoho Desk</span><span class="n">21,875</span><span class="l">AP tickets created</span></div>
+    <div><span class="w"><i style="background:var(--s3)"></i>Accounting</span><span class="n">27,345</span><span class="l">Expenses entered</span></div>
+    <div><span class="w"><i style="background:var(--s4)"></i>Accounting</span><span class="n">14,721</span><span class="l">Bills entered</span></div>
+  </div>
+  <div class="vgrid">
+    <div class="card">
+      <div class="cardhead">
+        <div><h3>Items per month</h3><div class="sub">All entities combined, by type</div></div>
+        <button class="tbtn" id="tbtn" type="button" aria-pressed="false">View as table</button>
+      </div>
+      <div class="lg" id="lg"></div>
+      <div class="cwrap" id="cwrap"><svg id="chart" viewBox="0 0 760 320" role="img" aria-label="Stacked columns of monthly AR tickets, AP tickets, expenses and bills from September 2025 to August 2026. Monthly totals range from about 5,900 to 7,300."></svg><div class="tip" id="tip"></div></div>
+      <div class="tablewrap" id="tbl" hidden></div>
+    </div>
+    <div class="card">
+      <div><h3>Volume by entity</h3><div class="sub">Trailing 12 months, all item types</div></div>
+      <div class="ent" id="ent"></div>
+      <p class="note">Preston Refrigeration accounts for 66% of all items. AP tickets outnumber AR tickets about two to one.</p>
+    </div>
+  </div>
+  <p class="note">Source: Zoho Analytics workspaces for each entity. Counts use the record's created time. Dedicated AR/AP help-desk departments went live at different times: Highland in October 2025, Panatrol in December 2025 and CIP in February 2026, so earlier months show zero tickets for those entities.</p>
+</section>
+
+<footer>
+  <span>Entities: Highland, NAR, Panatrol, Preston and CIP. Each entity's accounting records sit in QuickBooks or Zoho Books, depending on the entity.</span>
+</footer>
+</div>
+
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg';
+function el(n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;return e;}
+var DOM={people:{n:'People',c:'var(--d-people)'},ops:{n:'Operations',c:'var(--d-ops)'},field:{n:'Field',c:'var(--d-field)'},fin:{n:'Finance',c:'var(--d-fin)'},data:{n:'Apps & data',c:'var(--d-data)'}};
+
+var NODES={
+ analytics:{x:130,y:90,w:216,h:84,dom:'data',name:'Zoho Analytics',sub:['BI dashboards, live tools'],
+   role:'Business intelligence',truth:'Consolidated reporting across every system',
+   mods:['Pulls data from every system into one place','Dashboards and live tools','Consolidated dashboards for finance and operations']},
+ creator:{x:500,y:90,w:216,h:84,dom:'data',name:'Zoho Creator',sub:['Custom apps and forms'],
+   role:'Custom apps for each department',truth:'Deal intake, service reports, finance tool',
+   mods:['Deal intake form with rules and guardrails','Service report form: answers, photos, signature','Finance tool: monthly close tasks, SOP access, live and consolidated dashboards','Project tool and other department add-ons']},
+ desk:{x:870,y:90,w:216,h:84,dom:'ops',name:'Zoho Desk',sub:['AR, AP and parts tickets'],
+   role:'Ticketing for every department',truth:'Inbound AR and AP requests',
+   mods:['ar@ and ap@ mailboxes become tickets','Blueprint on a vendor-bill ticket creates an expense approval in one click','Departments for AR, AP, parts and more']},
+ connecteam:{x:130,y:320,w:216,h:84,dom:'field',name:'ConnectTeam',sub:['Time, schedules, tasks'],
+   role:'The app field teams use every day',truth:'Time clocked against deals',
+   mods:['Clock in and out of deals that exist in Zoho CRM','Schedules','Quick tasks that open Creator forms to submit service reports']},
+ crm:{x:500,y:320,w:250,h:112,dom:'ops',name:'Zoho CRM',sub:['The operating hub','Deals = projects and work orders'],
+   role:'Operations ERP, the brain of the operation',truth:'Deals, projects, work orders, sales orders, purchase orders',
+   mods:['Deals as projects and work orders, with pipeline management','Separate pipelines and workflows for parts, service, SMA and construction/manufacturing','Account and lead management','Dashboards and follow-up dates','Custom modules for service reports, cost records and expense approvals','Books embedded to create POs, SOs and invoices; a 100-line SO can split into POs by vendor, and into pick tickets from our warehouse']},
+ books:{x:870,y:320,w:216,h:84,dom:'fin',name:'Zoho Books',sub:['Revenue source of truth'],
+   role:'Invoicing, visible to every department that bills',truth:'Invoices and credit notes',
+   mods:['Invoices and credit notes','Embedded inside CRM for one-click creation','Invoices, SOs and POs are visible inside CRM once created','Works alongside Zoho Inventory and Zoho Sign']},
+ rippling:{x:130,y:540,w:216,h:84,dom:'people',name:'Rippling',sub:['HRIS'],
+   role:'Human resources and payroll',truth:'People: job class, title, manager, status',
+   mods:['Payroll','Benefit management','Performance reviews','Device management','Onboarding','Recruiting','Company goal setting']},
+ ies:{x:500,y:540,w:216,h:84,dom:'fin',name:'Intuit IES',sub:['Financial source of truth'],
+   role:'Accounting',truth:'Cost, income statement, balance sheet',
+   mods:['Income statement and balance sheet','Cost records linked to projects and deals','Receives a matching copy of every approved invoice']},
+ bill:{x:870,y:540,w:216,h:84,dom:'fin',name:'Bill.com',sub:['Bill Pay and Divvy cards'],
+   role:'Accounts payable and corporate cards',truth:'Vendor payments and card spend',
+   mods:['Bill Pay for accounts payable','Divvy credit cards','Syncs with Intuit IES, which then syncs the cost to the CRM deal']}
+};
+var ORDER=['rippling','connecteam','creator','crm','desk','books','analytics','ies','bill'];
+
+var EDGES=[
+ {id:'e1',a:'rippling',b:'connecteam',pts:[[130,498],[130,368]],bi:false,
+  lab:[{x:142,y:428,t:'Hire, promotion,'},{x:142,y:442,t:'manager change,'},{x:142,y:456,t:'termination'}],
+  desc:'A hire adds the user in ConnectTeam. Job class sets the utilization tier and burdened rate. Title and manager changes update the user, and a termination deactivates it.'},
+ {id:'e2',a:'rippling',b:'ies',pts:[[238,540],[386,540]],bi:false,
+  lab:[{x:312,y:518,t:'Payroll',m:1},{x:312,y:532,t:'journals',m:1}],
+  desc:'Payroll posts to the accounting books.'},
+ {id:'e3',a:'creator',b:'crm',pts:[[500,132],[500,260]],bi:false,
+  lab:[{x:512,y:190,t:'New deal created'},{x:512,y:204,t:'from guarded form'}],
+  desc:'Every new deal is created from a Creator form. Its rules and guardrails prevent double entry.'},
+ {id:'e4',a:'desk',b:'crm',pts:[[800,132],[612,262]],bi:true,
+  lab:[{x:724,y:188,t:'Expense approval'},{x:724,y:202,t:'to project owner,'},{x:724,y:216,t:'approved back'}],
+  desc:'A vendor-bill ticket in Desk creates an expense approval with one click. It lands in CRM and is assigned to the deal’s project owner. Once approved, it returns to Finance for entry.'},
+ {id:'e5',a:'connecteam',b:'crm',pts:[[238,320],[372,320]],bi:true,
+  lab:[{x:305,y:288,t:'Deal pushes job',m:1},{x:305,y:302,t:'to ConnectTeam',m:1},{x:305,y:340,t:'Time and reports',m:1},{x:305,y:354,t:'flow back',m:1}],
+  desc:'A new deal creates a job in ConnectTeam. Time clocked on the job and service-report records return to CRM. When a deal reaches its closing stage it leaves the ConnectTeam job list.'},
+ {id:'e6',a:'crm',b:'books',pts:[[628,320],[760,320]],bi:true,
+  lab:[{x:694,y:288,t:'Create PO, SO,',m:1},{x:694,y:302,t:'invoice in CRM',m:1},{x:694,y:340,t:'Documents show',m:1},{x:694,y:354,t:'on the deal',m:1}],
+  desc:'Zoho Books is built into CRM, so the team creates purchase orders, sales orders and invoices from the deal. Once created, they are visible inside CRM through the integration.'},
+ {id:'e7',a:'books',b:'ies',pts:[[820,362],[596,496]],bi:false,
+  lab:[{x:722,y:432,t:'Approved invoice'},{x:722,y:446,t:'copied, same layout'}],
+  desc:'The moment an invoice or credit note is approved in Books, a matching copy is created in IES. The two are audited frequently.'},
+ {id:'e8',a:'ies',b:'crm',pts:[[500,498],[500,380]],bi:false,
+  lab:[{x:512,y:424,t:'Cost linked to a deal'},{x:512,y:438,t:'creates a cost record'}],
+  desc:'When cost lands in IES, including activity synced from Bill.com, and is linked to a project or deal, a cost record is created in CRM under the deal name.'},
+ {id:'e9',a:'bill',b:'ies',pts:[[762,540],[614,540]],bi:true,
+  lab:[{x:688,y:518,t:'Bill Pay and',m:1},{x:688,y:532,t:'Divvy sync',m:1}],
+  desc:'Bill Pay (accounts payable) and Divvy card activity sync with Intuit IES. Once it hits IES, it syncs on to the CRM deal as cost.'},
+ {id:'e10',a:'creator',b:'analytics',pts:[[392,90],[246,90]],bi:true,
+  lab:[{x:319,y:68,t:'Finance tool',m:1},{x:319,y:82,t:'and dashboards',m:1}],
+  desc:'Creator tools such as the finance tool run alongside Analytics dashboards. Analytics consolidates data from every system.'},
+ {id:'e11',a:'creator',b:'connecteam',pts:[[430,132],[214,274]],bi:true,
+  lab:[{x:344,y:196,t:'Prefilled service'},{x:344,y:210,t:'report form'}],
+  desc:'A service-report quick task opens a Creator form prefilled with the deal. The technician answers questions, adds pictures and collects a signature.'}
+];
+
+var svg=document.getElementById('svg');
+var defs=el('defs',{});
+['mk','mk-on'].forEach(function(c){
+  var m=el('marker',{id:'a-'+c,viewBox:'0 0 10 10',refX:'9',refY:'5',markerWidth:'10',markerHeight:'10',markerUnits:'userSpaceOnUse',orient:'auto-start-reverse'});
+  m.appendChild(el('path',{d:'M0,0 L10,5 L0,10 z','class':c}));defs.appendChild(m);
+});
+svg.appendChild(defs);
+
+var edgeEls={};
+EDGES.forEach(function(e){
+  var g=el('g',{'data-id':e.id});
+  g.appendChild(el('polyline',{'class':'edge',points:e.pts.map(function(p){return p.join(',')}).join(' '),'marker-end':'url(#a-mk)'}));
+  var ls=[];
+  e.lab.forEach(function(l){var t=el('text',{'class':'elab',x:l.x,y:l.y,'text-anchor':l.m?'middle':'start'},l.t);g.appendChild(t);ls.push(t);});
+  svg.appendChild(g);edgeEls[e.id]={g:g,line:g.firstChild,labs:ls,e:e};
+  if(e.bi)g.firstChild.setAttribute('marker-start','url(#a-mk)');
+});
+
+var nodeEls={};
+ORDER.forEach(function(id){
+  var n=NODES[id],x=n.x-n.w/2,y=n.y-n.h/2;
+  var g=el('g',{'class':'node',tabindex:'0',role:'button','aria-label':n.name+': '+n.role,'data-id':id});
+  g.appendChild(el('rect',{'class':'box',x:x,y:y,width:n.w,height:n.h,rx:3,stroke:DOM[n.dom].c}));
+  g.appendChild(el('circle',{cx:x+14,cy:y+17,r:4.5,fill:DOM[n.dom].c}));
+  g.appendChild(el('text',{'class':'d',x:x+26,y:y+21},DOM[n.dom].n.toUpperCase()));
+  g.appendChild(el('text',{'class':'t',x:x+14,y:y+48},n.name));
+  n.sub.forEach(function(s,i){g.appendChild(el('text',{'class':'s',x:x+14,y:y+68+i*17},s));});
+  svg.appendChild(g);nodeEls[id]=g;
+  g.addEventListener('click',function(){select(id)});
+  g.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();select(id);}});
+});
+
+var chips=document.getElementById('chips'),chipEls={};
+ORDER.forEach(function(id){
+  var n=NODES[id],b=document.createElement('button');
+  b.type='button';b.className='chip';b.setAttribute('aria-pressed','false');
+  b.innerHTML='<i style="background:'+DOM[n.dom].c+'"></i>'+n.name;
+  b.addEventListener('click',function(){select(id)});
+  chips.appendChild(b);chipEls[id]=b;
+});
+var leg=document.getElementById('legend');
+Object.keys(DOM).forEach(function(k){var s=document.createElement('span');s.innerHTML='<i style="background:'+DOM[k].c+'"></i>'+DOM[k].n;leg.appendChild(s);});
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function select(id){
+  var n=NODES[id];
+  ORDER.forEach(function(k){
+    nodeEls[k].classList.toggle('sel',k===id);
+    chipEls[k].setAttribute('aria-pressed',k===id?'true':'false');
+  });
+  var touching={};touching[id]=1;
+  EDGES.forEach(function(e){if(e.a===id||e.b===id){touching[e.a]=1;touching[e.b]=1;}});
+  EDGES.forEach(function(e){
+    var on=(e.a===id||e.b===id),o=edgeEls[e.id],m=on?'url(#a-mk-on)':'url(#a-mk)';
+    o.line.setAttribute('class','edge'+(on?' on':''));
+    o.line.setAttribute('marker-end',m);
+    if(e.bi)o.line.setAttribute('marker-start',m);
+    o.labs.forEach(function(t){t.setAttribute('class','elab'+(on?' on':''))});
+    o.g.setAttribute('class',on?'':'dim');
+  });
+  ORDER.forEach(function(k){nodeEls[k].classList.toggle('dim',!touching[k])});
+  var conn=EDGES.filter(function(e){return e.a===id||e.b===id}).map(function(e){
+    var other=NODES[e.a===id?e.b:e.a].name,arrow=e.bi?'⇄':(e.a===id?'→':'←');
+    return '<li><b>'+arrow+' '+esc(other)+'</b><br>'+esc(e.desc)+'</li>';
+  }).join('');
+  document.getElementById('panel').innerHTML=
+   '<div class="col"><div><h3>'+esc(n.name)+'</h3><div class="role">'+esc(n.role)+'</div>'+
+   '<div class="tr"><span class="k">Source of truth for</span><span>'+esc(n.truth)+'</span></div></div>'+
+   '<div><span class="lbl">What it does here</span><ul class="mods">'+n.mods.map(function(m){return '<li>'+esc(m)+'</li>'}).join('')+'</ul></div></div>'+
+   '<div class="col"><div><span class="lbl">Connections</span><ul class="conn">'+conn+'</ul></div></div>';
+}
+select('crm');
+
+/* lanes */
+var LANES=[
+ {t:'Deal to cash',k:'Operations and revenue',steps:[
+  ['creator','Zoho Creator','Deal is created','The intake form applies rules and guardrails so nothing is entered twice.'],
+  ['ops','Zoho CRM','Deal enters its pipeline','Parts, service, SMA and construction/manufacturing each follow their own pipeline and workflow.'],
+  ['field','ConnectTeam','Job is created','The deal pushes a job to ConnectTeam. Staff clock time while quoting and doing the work.'],
+  ['field','ConnectTeam + Creator','Service report is filled in','Clocking into a service job generates a quick task with a prefilled form, photos and a signature.'],
+  ['ops','Zoho CRM','Report status is tracked','Quick-task records land in a custom CRM module so coordinators can confirm every visit has a report.'],
+  ['ops','CRM + Books','SOs, POs, pick tickets','Generated from the deal and visible on it. A 100-line sales order can split into purchase orders by vendor.'],
+  ['fin','Zoho Books + IES','Invoice is approved and copied','Approval in Books creates a matching invoice in IES. The two are audited frequently.'],
+  ['fin','Intuit IES','Cost returns to the deal','Cost linked to a deal creates a cost record in CRM, so the deal shows total cost and revenue.'],
+  ['ops','Zoho CRM','Deal closes out','At set stage criteria the deal closes in ConnectTeam and leaves the job list.']]},
+ {t:'Vendor bill to entry',k:'Accounts payable',steps:[
+  ['ops','Zoho Desk','Bill arrives','Vendor bills sent to ap@ become tickets in Desk. The ar@ mailbox works the same way.'],
+  ['ops','Zoho Desk','Approval request','The ticket blueprint creates an expense approval with one click.'],
+  ['ops','Zoho CRM','Routed to project owner','The approval is pushed into CRM and assigned to the owner of the deal.'],
+  ['ops','Zoho CRM','Owner approves','The project owner reviews and approves in CRM.'],
+  ['fin','Finance','Returned and entered','The approved item comes back to Finance and is entered into the accounting system.'],
+  ['fin','Bill.com + IES','Paid, synced to IES','Bill Pay and Divvy cards sync with IES.'],
+  ['ops','IES + Zoho CRM','Cost syncs to the deal','Once it hits IES, the cost syncs to CRM as a cost record on the deal.']]},
+ {t:'Hire to field',k:'People',steps:[
+  ['people','Rippling','Person is hired','The record carries the job class, title and manager.'],
+  ['field','ConnectTeam','User is added','The API creates the user. Job class sets the utilization tier and burdened rate.'],
+  ['field','ConnectTeam','Changes stay in sync','Promotions, title changes and manager changes update the user automatically.'],
+  ['people','Rippling','Person is terminated','The user is deactivated in ConnectTeam.']]}
+];
+var lanes=document.getElementById('lanes');
+LANES.forEach(function(L){
+  var d=document.createElement('div');d.className='lane';
+  d.innerHTML='<h3>'+L.t+'<small>'+L.k+'</small></h3><ol class="steps">'+L.steps.map(function(s){
+    var c=s[0]==='creator'?'var(--d-data)':'var(--d-'+s[0]+')';
+    return '<li><span class="sys"><i style="background:'+c+'"></i>'+esc(s[1])+'</span><b>'+esc(s[2])+'</b><p>'+esc(s[3])+'</p></li>';
+  }).join('')+'</ol>';
+  lanes.appendChild(d);
+});
+
+/* volume chart */
+var M=["Sep ’25","Oct ’25","Nov ’25","Dec ’25","Jan ’26","Feb ’26","Mar ’26","Apr ’26","May ’26","Jun ’26","Jul ’26","Aug ’26"];
+var SER=[
+ {n:'AR tickets',c:'var(--s1)',v:[715,808,813,592,832,619,1043,1027,960,1124,1093,1157]},
+ {n:'AP tickets',c:'var(--s2)',v:[1262,1420,1414,1664,1919,1894,2112,2155,1964,2090,1989,1992]},
+ {n:'Expenses',c:'var(--s3)',v:[2776,1900,1838,2223,2101,3635,2836,2040,2190,2115,1623,2068]},
+ {n:'Bills',c:'var(--s4)',v:[1192,1201,1090,1022,1222,1159,1350,1444,1180,1481,1200,1180]}];
+function sum(a){return a.reduce(function(x,y){return x+y},0)}
+function fmt(n){return n.toLocaleString('en-US')}
+var lg=document.getElementById('lg');
+SER.forEach(function(s){var sp=document.createElement('span');sp.innerHTML='<i style="background:'+s.c+'"></i>'+s.n+' <em>'+fmt(sum(s.v))+'</em>';lg.appendChild(sp);});
+
+var ch=document.getElementById('chart'),L=48,R=8,T=12,B=30,W=760,H=320,PW=W-L-R,PH=H-T-B,MAX=8000,band=PW/12,bw=34;
+function Y(v){return T+PH-v/MAX*PH}
+for(var g=0;g<=MAX;g+=2000){
+  ch.appendChild(el('line',{'class':'gl',x1:L,x2:W-R,y1:Y(g),y2:Y(g)}));
+  ch.appendChild(el('text',{'class':'ax',x:L-8,y:Y(g)+4,'text-anchor':'end'},fmt(g)));
+}
+var tip=document.getElementById('tip'),cw=document.getElementById('cwrap');
+M.forEach(function(m,i){
+  var cx=L+band*i+band/2,acc=0;
+  SER.forEach(function(s,k){
+    var v=s.v[i],y0=Y(acc),y1=Y(acc+v);acc+=v;
+    var h=Math.max(y0-y1-2,1);
+    ch.appendChild(el('rect',{x:cx-bw/2,y:y1,width:bw,height:h,fill:s.c}));
+  });
+  ch.appendChild(el('text',{'class':'ax',x:cx,y:H-10,'text-anchor':'middle'},m.replace(' ’',' ’')));
+  var hit=el('rect',{'class':'hit',x:L+band*i,y:T,width:band,height:PH,tabindex:'0','aria-label':m+': '+SER.map(function(s){return s.n+' '+fmt(s.v[i])}).join(', ')+'. Total '+fmt(SER.reduce(function(a,s){return a+s.v[i]},0))});
+  function show(){
+    var tot=SER.reduce(function(a,s){return a+s.v[i]},0);
+    tip.innerHTML='<div><b>'+m+'</b></div>'+SER.map(function(s){return '<div class="r"><span>'+s.n+'</span><span class="v">'+fmt(s.v[i])+'</span></div>'}).join('')+'<div class="r"><span>Total</span><span class="v">'+fmt(tot)+'</span></div>';
+    var sc=ch.getBoundingClientRect().width/W,left=cx*sc,x=left+14;
+    tip.classList.add('show');
+    var tw=tip.offsetWidth;if(x+tw>cw.clientWidth+cw.scrollLeft)x=left-tw-14;
+    tip.style.left=Math.max(0,x)+'px';tip.style.top='8px';
+  }
+  hit.addEventListener('mouseenter',show);hit.addEventListener('focus',show);
+  hit.addEventListener('mouseleave',function(){tip.classList.remove('show')});
+  hit.addEventListener('blur',function(){tip.classList.remove('show')});
+  ch.appendChild(hit);
+});
+
+var tbl=document.getElementById('tbl');
+tbl.innerHTML='<table><thead><tr><th>Month</th>'+SER.map(function(s){return '<th>'+s.n+'</th>'}).join('')+'<th>Total</th></tr></thead><tbody>'+
+ M.map(function(m,i){return '<tr><td>'+m+'</td>'+SER.map(function(s){return '<td>'+fmt(s.v[i])+'</td>'}).join('')+'<td>'+fmt(SER.reduce(function(a,s){return a+s.v[i]},0))+'</td></tr>'}).join('')+'</tbody></table>';
+var tb=document.getElementById('tbtn');
+tb.addEventListener('click',function(){
+  var on=tb.getAttribute('aria-pressed')!=='true';
+  tb.setAttribute('aria-pressed',on?'true':'false');tb.textContent=on?'View as chart':'View as table';
+  tbl.hidden=!on;cw.hidden=on;
+});
+
+/* entities */
+var ENT=[['Preston',49144],['Highland',9350],['NAR',7839],['Panatrol',5417],['CIP',2974]];
+var tot=sum(ENT.map(function(e){return e[1]})),mx=ENT[0][1],ent=document.getElementById('ent');
+ENT.forEach(function(e){
+  var r=document.createElement('div');r.className='row';
+  r.innerHTML='<span>'+e[0]+'</span><div class="track"><div class="bar" style="width:'+(e[1]/mx*100).toFixed(1)+'%"></div></div><span class="v">'+fmt(e[1])+' · '+(e[1]/tot*100).toFixed(1)+'%</span>';
+  ent.appendChild(r);
+});
+})();
+</script>
